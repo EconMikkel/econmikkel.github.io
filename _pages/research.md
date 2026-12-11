@@ -5,7 +5,7 @@ permalink: /research/
 excerpt: "Articles, working papers, and applied projects."
 author_profile: false
 heading: "Working papers & ongoing projects"
-dek: "Working papers, pre-registered projects, and earlier research-assistance work in applied microeconometrics, migration, and survey methodology."
+dek: "Working papers and earlier research-assistance work in applied microeconometrics, migration, and survey methodology."
 ---
 
 <header class="page-head">
