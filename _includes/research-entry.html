@@ -1,30 +1,19 @@
 {% assign entry = include.item %}
-{% assign number = include.number %}
 
 {% comment %}
-  Two variants:
-   - "feature" (default, when the entry has a `summary`): index number, metadata
-     line, co-author byline, Read summary / BibTeX toggles, copy, version links.
-   - "light"   (older / RA work, no `summary`): metadata, smaller title, byline, links.
+  Compact CV-style entry: year column, then title, authors, venue line,
+  and one row of actions (Abstract / BibTeX toggles + links).
   Co-author links resolve via _data/coauthors.yml; the site owner's own name
-  (no key / url) stays plain text.
+  (no key / url) stays plain text. Every field except title is optional.
 {% endcomment %}
 
-{% if entry.summary %}
-<article class="wp">
-  <div class="wp__num">{{ number }}</div>
-  <div class="wp__content">
-    <div class="wp__meta">
-      {%- if entry.venue %}{{ entry.venue }}{% endif -%}
-      {%- if entry.series and entry.series != "" %} &nbsp;·&nbsp; {{ entry.series }}{% endif -%}
-      {%- if entry.year %} &nbsp;·&nbsp; {{ entry.year }}{% endif -%}
-      {%- if entry.status %} &nbsp;·&nbsp; <span class="wp__status">{{ entry.status }}</span>{% endif -%}
-    </div>
-
-    <h3 class="wp__title">{{ entry.title | strip }}</h3>
+<li class="pub">
+  <div class="pub__year">{{ entry.year }}</div>
+  <div class="pub__body">
+    <h3 class="pub__title">{{ entry.title | strip }}</h3>
 
     {% if entry.authors %}
-      <p class="wp__byline">
+      <p class="pub__authors">
         {%- for author in entry.authors -%}
           {%- if author.key -%}{% assign coauthor = site.data.coauthors[author.key] %}{%- else -%}{% assign coauthor = nil %}{%- endif -%}
           {%- if coauthor and coauthor.url -%}<a href="{{ coauthor.url }}" target="_blank" rel="noopener">{{ coauthor.name }}</a>
@@ -36,91 +25,52 @@
       </p>
     {% endif %}
 
-    <div class="wp__actions">
-      <button class="wp__btn" type="button" aria-expanded="false"
-              onclick="var p=this.closest('.wp__content').querySelector('[data-panel=summary]');var h=p.hasAttribute('hidden');if(h){p.removeAttribute('hidden');this.textContent='Hide summary —';}else{p.setAttribute('hidden','');this.textContent='Read summary +';}this.setAttribute('aria-expanded',h);">Read summary +</button>
-      {% if entry.bibtex %}
-        <button class="wp__btn" type="button" aria-expanded="false"
-                onclick="var p=this.closest('.wp__content').querySelector('[data-panel=bibtex]');var h=p.hasAttribute('hidden');if(h){p.removeAttribute('hidden');this.textContent='Hide BibTeX —';}else{p.setAttribute('hidden','');this.textContent='BibTeX +';}this.setAttribute('aria-expanded',h);">BibTeX +</button>
-      {% endif %}
-    </div>
+    {% if entry.venue or entry.series and entry.series != "" or entry.status %}
+      <p class="pub__venue">
+        {%- if entry.venue %}<em>{{ entry.venue }}</em>{% endif -%}
+        {%- if entry.series and entry.series != "" %}{% if entry.venue %}, {% endif %}{{ entry.series }}{% endif -%}
+        {%- if entry.status %} <span class="pub__status">{{ entry.status }}</span>{% endif -%}
+      </p>
+    {% endif %}
 
-    <div class="wp__summary" data-panel="summary" hidden>
-      <p>{{ entry.summary }}</p>
-    </div>
+    {% assign current_links = entry.links | where_exp: "l", "l.older != true" %}
+    {% assign older_links = entry.links | where_exp: "l", "l.older == true" %}
+    {% if entry.summary or entry.bibtex or entry.links %}
+      <ul class="pub__actions">
+        {% for link in current_links %}
+          <li><a class="pub__link" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }} →</a></li>
+        {% endfor %}
+        {% if entry.summary %}
+          <li><button class="pub__toggle" type="button" aria-expanded="false" data-target="summary">Abstract</button></li>
+        {% endif %}
+        {% if entry.bibtex %}
+          <li><button class="pub__toggle" type="button" aria-expanded="false" data-target="bibtex">BibTeX</button></li>
+        {% endif %}
+        {% if older_links.size > 0 %}
+          <li><button class="pub__toggle" type="button" aria-expanded="false" data-target="older">Older versions</button></li>
+        {% endif %}
+      </ul>
+    {% endif %}
+
+    {% if entry.summary %}
+      <div class="pub__panel pub__summary" data-panel="summary" hidden>
+        <p>{{ entry.summary }}</p>
+      </div>
+    {% endif %}
 
     {% if entry.bibtex %}
-      <div class="wp__bibtex" data-panel="bibtex" hidden>
-        <div class="wp__bibtex-head">
-          <span class="wp__bibtex-label">BibTeX</span>
-          <button class="wp__copy" type="button"
-                  onclick="var b=this;var t=this.closest('.wp__bibtex').querySelector('pre').textContent.trim();var done=function(){b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy';},1600);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(done);}else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done();}">Copy</button>
-        </div>
+      <div class="pub__panel pub__bibtex" data-panel="bibtex" hidden>
+        <button class="pub__copy" type="button">Copy</button>
         <pre>{{ entry.bibtex | strip }}</pre>
       </div>
     {% endif %}
 
-    {% if entry.links %}
-      {% assign current_links = entry.links | where_exp: "l", "l.older != true" %}
-      {% assign older_links = entry.links | where_exp: "l", "l.older == true" %}
-      <ul class="wp__links">
-        {% for link in current_links %}
-          <li><a class="arrow-link" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }} →</a></li>
-        {% endfor %}
-        {% if older_links.size > 0 %}
-          <li><button class="wp__btn wp__btn--mini" type="button" aria-expanded="false"
-                onclick="var p=this.closest('article').querySelector('[data-panel=older]');var h=p.hasAttribute('hidden');if(h){p.removeAttribute('hidden');this.textContent='Hide older versions —';}else{p.setAttribute('hidden','');this.textContent='Older versions +';}this.setAttribute('aria-expanded',h);">Older versions +</button></li>
-        {% endif %}
-      </ul>
-      {% if older_links.size > 0 %}
-        <ul class="wp__links wp__links--older" data-panel="older" hidden>
-          {% for link in older_links %}
-            <li><a class="arrow-link" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }} →</a></li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endif %}
-  </div>
-</article>
-
-{% else %}
-<article class="older">
-  <div class="older__meta">
-    {%- if entry.venue %}{{ entry.venue }}{% endif -%}
-    {%- if entry.year %} &nbsp;·&nbsp; {{ entry.year }}{% endif -%}
-  </div>
-  <h3 class="older__title">{{ entry.title | strip }}</h3>
-  {% if entry.authors %}
-    <p class="older__byline">
-      {%- for author in entry.authors -%}
-        {%- if author.key -%}{% assign coauthor = site.data.coauthors[author.key] %}{%- else -%}{% assign coauthor = nil %}{%- endif -%}
-        {%- if coauthor and coauthor.url -%}<a href="{{ coauthor.url }}" target="_blank" rel="noopener">{{ coauthor.name }}</a>
-        {%- elsif coauthor -%}{{ coauthor.name }}
-        {%- elsif author.url -%}<a href="{{ author.url }}" target="_blank" rel="noopener">{{ author.name }}</a>
-        {%- else -%}{{ author.name }}{%- endif -%}
-        {%- unless forloop.last %}, {% endunless -%}
-      {%- endfor -%}
-    </p>
-  {% endif %}
-  {% if entry.links %}
-    {% assign current_links = entry.links | where_exp: "l", "l.older != true" %}
-    {% assign older_links = entry.links | where_exp: "l", "l.older == true" %}
-    <ul class="older__links">
-      {% for link in current_links %}
-        <li><a class="arrow-link" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }} →</a></li>
-      {% endfor %}
-      {% if older_links.size > 0 %}
-        <li><button class="wp__btn wp__btn--mini" type="button" aria-expanded="false"
-              onclick="var p=this.closest('article').querySelector('[data-panel=older]');var h=p.hasAttribute('hidden');if(h){p.removeAttribute('hidden');this.textContent='Hide older versions —';}else{p.setAttribute('hidden','');this.textContent='Older versions +';}this.setAttribute('aria-expanded',h);">Older versions +</button></li>
-      {% endif %}
-    </ul>
     {% if older_links.size > 0 %}
-      <ul class="older__links wp__links--older" data-panel="older" hidden>
+      <ul class="pub__panel pub__older" data-panel="older" hidden>
         {% for link in older_links %}
-          <li><a class="arrow-link" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }} →</a></li>
+          <li><a class="pub__link" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }} →</a></li>
         {% endfor %}
       </ul>
     {% endif %}
-  {% endif %}
-</article>
-{% endif %}
+  </div>
+</li>
